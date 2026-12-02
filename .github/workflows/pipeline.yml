@@ -1,0 +1,133 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"   # daily at 06:00 UTC: simulates the scheduled production run
+  workflow_dispatch:
+    inputs:
+      batches:
+        description: "Number of incremental batches to process after the first daily run"
+        required: false
+        default: "all"
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint-and-test:
+    name: Lint, type-check and test (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
+
+      - name: Ruff
+        run: ruff check src tests
+
+      - name: Mypy
+        run: mypy
+
+      - name: Pytest (SQLite)
+        run: pytest
+
+  postgres-pipeline:
+    name: Tests and pipeline run on PostgreSQL
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # Throwaway CI container: not a secret.
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: olist
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d olist"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci_only_password@localhost:5432/olist
+      TEST_DATABASE_URL: postgresql+psycopg://ci:ci_only_password@localhost:5432/olist
+      RAW_DATA_DIR: data/raw
+      LOG_DIR: logs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
+
+      - name: Pytest (PostgreSQL)
+        run: pytest
+
+      # The Kaggle dataset cannot be redistributed, so CI uses synthetic data in the
+      # exact Olist layout (including injected data quality defects).
+      - name: Generate sample source data
+        run: olist-pipeline generate-sample --orders 2000 --months 6
+
+      - name: Initialise database
+        run: olist-pipeline init-db --reset
+
+      - name: Daily run (next pending batch)
+        run: olist-pipeline run
+
+      - name: Catch-up run (remaining batches)
+        env:
+          BATCHES: ${{ github.event.inputs.batches || 'all' }}   # passed via env, never inlined
+        run: |
+          if [ "$BATCHES" = "all" ]; then
+            olist-pipeline run --all
+          elif [[ "$BATCHES" =~ ^[0-9]+$ ]]; then
+            olist-pipeline run --batches "$BATCHES"
+          else
+            echo "Invalid 'batches' input: expected a number or 'all'" >&2
+            exit 1
+          fi
+
+      - name: Idempotency check (re-run first batch)
+        run: olist-pipeline run --batch 2017-01
+
+      - name: Run history
+        run: olist-pipeline status | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Export star schema
+        run: olist-pipeline export --output data/marts
+
+      - name: Upload marts and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: olist-marts-${{ github.run_id }}
+          path: |
+            data/marts/
+            logs/
+          retention-days: 7
+          if-no-files-found: warn
