@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,10 @@ def create_db_engine(database_url: str) -> Engine:
     engine = create_engine(url, future=True)
 
     if engine.dialect.name == "sqlite":
+        # Explicit ISO adapters (sqlite3's implicit ones are deprecated since Python 3.12).
+        sqlite3.register_adapter(date, date.isoformat)
+        sqlite3.register_adapter(datetime, lambda value: value.isoformat(sep=" "))
+
         # SQLite ignores foreign keys unless asked; enable them for parity with Postgres.
         @event.listens_for(engine, "connect")
         def _enable_sqlite_fks(dbapi_conn: Any, _record: Any) -> None:

@@ -25,10 +25,10 @@ def build_date_dimension(start: date, end: date) -> pd.DataFrame:
             "month_name": days.month_name(),
             "year_month": days.strftime("%Y-%m"),
             "day_of_month": days.day.astype("int64"),
-            "day_of_week": (days.dayofweek + 1).astype("int64"),  # 1 = Monday
+            "day_of_week": (days.day_of_week + 1).astype("int64"),  # 1 = Monday
             "day_name": days.day_name(),
             "week_of_year": iso["week"].to_numpy().astype("int64"),
-            "is_weekend": (days.dayofweek >= 5).astype("int64"),
+            "is_weekend": (days.day_of_week >= 5).astype("int64"),
         }
     )
 
