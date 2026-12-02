@@ -1,5 +1,7 @@
 # Olist E-Commerce Data Pipeline
 
+[![pipeline](https://github.com/Youssef1004/olist-ecommerce-pipeline/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/Youssef1004/olist-ecommerce-pipeline/actions/workflows/pipeline.yml)
+
 **Automated Python + SQL ETL pipeline that turns ~100k raw Brazilian e-commerce orders into a
 clean, tested, Power BI-ready star schema — with data quality checks, incremental daily loads
 and full run auditing.**
