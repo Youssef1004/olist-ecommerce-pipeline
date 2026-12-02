@@ -1,0 +1,34 @@
+# Data (raw Kaggle files, generated samples, SQLite database, exports)
+data/
+
+# Logs
+logs/
+*.log
+
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Power BI working files live outside this repo
+*.pbix
