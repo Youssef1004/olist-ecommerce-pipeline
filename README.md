@@ -37,7 +37,7 @@ questions like *"Which categories drive revenue?"*, *"How late are deliveries by
 | **Idempotent & transactional** | Upserts everywhere, and each batch runs in a single transaction: a failure rolls back cleanly and is retried on the next run |
 | **Run auditing** | `etl_log` records start/end time, status, rows extracted, rejected and loaded, and the error message for every run |
 | **Portable SQL** | The same SQL runs on SQLite (zero-setup local runs) and PostgreSQL (CI / production) |
-| **Tested** | 40 pytest tests (unit and integration), run against SQLite **and** PostgreSQL in CI |
+| **Tested** | 42 pytest tests (unit and integration), run against SQLite **and** PostgreSQL in CI |
 | **Automated** | GitHub Actions (on push + daily cron) and a Windows Task Scheduler script |
 
 ## Architecture
