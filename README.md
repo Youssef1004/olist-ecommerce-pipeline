@@ -42,6 +42,30 @@ questions like *"Which categories drive revenue?"*, *"How late are deliveries by
 | **Tested** | 42 pytest tests (unit and integration), run against SQLite **and** PostgreSQL in CI |
 | **Automated** | GitHub Actions (on push + daily cron) and a Windows Task Scheduler script |
 
+## Power BI report
+
+A five-page report built on the exported star schema (112,650 order items, Sept 2016 – Oct 2018).
+
+**Overview:** revenue, orders, average basket, customers and review score, with the monthly revenue trend and the top categories.
+
+![Overview](docs/images/01_overview.png)
+
+**Delivery:** late-delivery rate and average delivery time, by customer state and by month, and how delays affect review scores.
+
+![Delivery](docs/images/02_delivery.png)
+
+**Customers and geography:** revenue by state, repeat-customer rate, and a state × category matrix.
+
+![Customers and geography](docs/images/03_customers_geography.png)
+
+**Sellers and products:** top sellers with their late-delivery rate, average price vs. review score per category, and the freight share of revenue.
+
+![Sellers and products](docs/images/04_sellers_products.png)
+
+**Pipeline and data quality:** rows loaded per batch, rejection rate, last successful run, and anomalies found by each quality check. It shows the figures come from an audited pipeline.
+
+![Pipeline and data quality](docs/images/05_pipeline_data_quality.png)
+
 ## Architecture
 
 ```mermaid
@@ -334,7 +358,6 @@ The suite covers:
 
 ## Roadmap
 
-- Power BI report (sales, delivery performance, customer cohorts, data quality page)
 - Geolocation dimension from `olist_geolocation_dataset.csv`
 - SCD type 2 for customer location changes
 - Orchestration with Airflow / Prefect, and dbt for the SQL layer
